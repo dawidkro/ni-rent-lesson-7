@@ -12,6 +12,7 @@ class Manager:
         self.transfers = []
         self.bills = []
         self.blacklist = []
+        self.blacklist_by_name = {}
 
         self.load_data()
 
@@ -24,6 +25,7 @@ class Manager:
             self.blacklist = BlacklistEntry.from_json_file(self.parameters.blacklist_json_path)
         else:
             self.blacklist = []
+        self.blacklist_by_name = {self._normalize_name(entry.name): entry for entry in self.blacklist}
 
     def check_tenants_apartment_keys(self) -> bool:
         for tenant in self.tenants.values():
@@ -125,11 +127,10 @@ class Manager:
         return name.strip().lower()
 
     def get_blacklist_reason(self, name: str) -> str | None:
-        wanted = self._normalize_name(name)
-        for entry in self.blacklist:
-            if self._normalize_name(entry.name) == wanted:
-                return entry.reason
-        return None
+        entry = self.blacklist_by_name.get(self._normalize_name(name))
+        if entry is None:
+            return None
+        return entry.reason
 
     def is_blacklisted(self, name: str) -> bool:
         return self.get_blacklist_reason(name) is not None
